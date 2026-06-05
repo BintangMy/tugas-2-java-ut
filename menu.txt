@@ -1,0 +1,12 @@
+Makanan;Nasi Padang;25000.0;Makanan Utama
+Makanan;Nasi Goreng;20000.0;Makanan Utama
+Makanan;Mie Ayam;15000.0;Makanan Utama
+Makanan;Sate Ayam;30000.0;Makanan Utama
+Minuman;Es Teh;5000.0;Minuman Dingin
+Minuman;Es Jeruk;7000.0;Minuman Dingin
+Minuman;Kopi;10000.0;Minuman Panas
+Minuman;Jus Alpukat;15000.0;Minuman Dingin
+Diskon;Diskon Member;50000.0;10.0
+Diskon;Promo Gajian;100000.0;15.0
+Diskon;promo lebaran;40000.0;5.0
+Diskon;Diskon Hari Minggu;20000.0;90.0

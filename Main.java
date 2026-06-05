@@ -1,416 +1,343 @@
 import java.util.Scanner;
+import java.util.ArrayList;
 
+/**
+ * Kelas Utama (Main) untuk menjalankan sistem manajemen restoran.
+ * Mengintegrasikan seluruh komponen OOP, penanganan exception, dan operasi File I/O.
+ */
 public class Main {
+    private static final String FILE_MENU = "menu.txt";
+    private static final String FILE_STRUK = "struk.txt";
 
-    // =====================================================================
-    // DATA MENU (disimpan dalam array, bisa bertambah saat runtime)
-    // =====================================================================
-    static Menu[] daftarMenu = {
-            new Menu("Nasi Padang", 25000, "Makanan"),
-            new Menu("Nasi Goreng", 20000, "Makanan"),
-            new Menu("Mie Ayam", 15000, "Makanan"),
-            new Menu("Sate Ayam", 30000, "Makanan"),
-            new Menu("Es Teh", 5000, "Minuman"),
-            new Menu("Es Jeruk", 7000, "Minuman"),
-            new Menu("Kopi", 10000, "Minuman"),
-            new Menu("Jus Alpukat", 15000, "Minuman")
-    };
-    static int jumlahMenu = 8; // jumlah menu aktif
-
-    // Array pesanan pelanggan (maks 50 item)
-    static Menu[] pesananMenu = new Menu[50];
-    static int[] pesananJumlah = new int[50];
-    static int jumlahPesanan = 0;
-
-    static Scanner scanner = new Scanner(System.in);
+    private static Menu pengelolaMenu = new Menu();
+    private static Pesanan pesananAktif = new Pesanan();
+    private static Scanner scanner = new Scanner(System.in);
 
     public static void main(String[] args) {
+        // Memuat menu dari file teks saat start-up
+        pengelolaMenu.loadFromFile(FILE_MENU);
+
         System.out.println("========================================");
-        System.out.println("   SELAMAT DATANG DI RESTORAN KAMI!    ");
+        System.out.println("   SELAMAT DATANG DI RESTORAN MODERN   ");
+        System.out.println("      SISTEM MANAJEMEN RESTORAN PBO    ");
         System.out.println("========================================");
 
         boolean running = true;
         while (running) {
-            System.out.println("\n===== MENU UTAMA =====");
-            System.out.println("1. Pemesanan Pelanggan");
-            System.out.println("2. Manajemen Menu (Pemilik)");
-            System.out.println("3. Keluar");
-            System.out.print("Pilih menu: ");
+            System.out.println("\n┌──────────────────────────────────────┐");
+            System.out.println("│             MENU UTAMA               │");
+            System.out.println("├──────────────────────────────────────┤");
+            System.out.println("│ 1. Pemesanan Pelanggan               │");
+            System.out.println("│ 2. Manajemen Menu (Pemilik)          │");
+            System.out.println("│ 3. Tampilkan Struk Pesanan Terakhir  │");
+            System.out.println("│ 4. Keluar Aplikasi                   │");
+            System.out.println("└──────────────────────────────────────┘");
+            System.out.print("Pilih menu (1-4): ");
 
             String pilihan = scanner.nextLine().trim();
 
             switch (pilihan) {
-                case "1" -> menuPelanggan();
+                case "1" -> sesiPemesanan();
                 case "2" -> menuManajemen();
-                case "3" -> {
-                    System.out.println("\nTerima kasih! Sampai jumpa!");
+                case "3" -> Pesanan.loadStrukFromFile(FILE_STRUK);
+                case "4" -> {
+                    System.out.println("\n[i] Terima kasih! Program ditutup. Sampai jumpa!");
                     running = false;
                 }
-                default -> System.out.println("[!] Pilihan tidak valid. Silakan masukkan 1, 2, atau 3.");
+                default -> System.out.println("[!] Pilihan tidak valid. Harap masukkan angka 1 sampai 4.");
             }
         }
-
         scanner.close();
     }
 
-    static void menuPelanggan() {
-        // Reset pesanan setiap sesi baru
-        jumlahPesanan = 0;
+    // =========================================================================
+    // MODUL PEMESANAN PELANGGAN
+    // =========================================================================
 
-        tampilkanMenu();
-        inputPesanan();
-        cetakStruk();
-    }
+    private static void sesiPemesanan() {
+        pesananAktif.resetPesanan();
+        
+        System.out.println("\n--- Memulai Sesi Pemesanan Baru ---");
+        pengelolaMenu.tampilkanDaftarMenu();
 
-    static void tampilkanMenu() {
-        System.out.println("\n========================================");
-        System.out.println("         DAFTAR MENU RESTORAN           ");
-        System.out.println("========================================");
+        System.out.println("\nFormat pemesanan: Nomor Menu = Jumlah ATAU Nama Menu = Jumlah");
+        System.out.println("Contoh  : 1 = 2  atau  Nasi Goreng = 2");
+        System.out.println("Ketik   : 'selesai' — untuk mengakhiri pemesanan");
+        System.out.println("Ketik   : 'batal'   — untuk membatalkan seluruh pemesanan\n");
 
-        // Tampilkan kategori Makanan
-        System.out.println("  --- Makanan ---");
-        boolean adaMakanan = false;
-        for (int i = 0; i < jumlahMenu; i++) {
-            if (daftarMenu[i].kategori.equalsIgnoreCase("Makanan")) {
-                System.out.printf("  %-20s Rp%,.0f%n", daftarMenu[i].nama, daftarMenu[i].harga);
-                adaMakanan = true;
-            }
-        }
-        if (!adaMakanan)
-            System.out.println("  (Tidak ada menu makanan)");
-
-        // Tampilkan kategori Minuman
-        System.out.println("\n  --- Minuman ---");
-        boolean adaMinuman = false;
-        for (int i = 0; i < jumlahMenu; i++) {
-            if (daftarMenu[i].kategori.equalsIgnoreCase("Minuman")) {
-                System.out.printf("  %-20s Rp%,.0f%n", daftarMenu[i].nama, daftarMenu[i].harga);
-                adaMinuman = true;
-            }
-        }
-        if (!adaMinuman)
-            System.out.println("  (Tidak ada menu minuman)");
-
-        System.out.println("========================================");
-    }
-
-    static Menu cariMenu(String nama) {
-        for (int i = 0; i < jumlahMenu; i++) {
-            if (daftarMenu[i].nama.equalsIgnoreCase(nama)) {
-                return daftarMenu[i];
-            }
-        }
-        return null;
-    }
-
-    static void cetakStruk() {
-        System.out.println("\n========================================");
-        System.out.println("            STRUK PESANAN               ");
-        System.out.println("========================================");
-
-        // Hitung total harga menu
-        double totalMenu = 0;
-        for (int i = 0; i < jumlahPesanan; i++) {
-            double subtotal = pesananMenu[i].harga * pesananJumlah[i];
-            totalMenu += subtotal;
-            System.out.printf("  %-20s%n", pesananMenu[i].nama);
-            System.out.printf("  %d x Rp%,.0f%25s Rp%,.0f%n",
-                    pesananJumlah[i], pesananMenu[i].harga, "=", subtotal);
-        }
-
-        System.out.println("----------------------------------------");
-
-        double pajak = totalMenu * 0.10;
-        double biayaPelayanan = 20000;
-        double totalBiaya = totalMenu + pajak + biayaPelayanan;
-
-        System.out.printf("  %-30s Rp%,.0f%n", "Total Harga Menu", totalMenu);
-        System.out.printf("  %-30s Rp%,.0f%n", "Pajak (10%)", pajak);
-        System.out.printf("  %-30s Rp%,.0f%n", "Biaya Pelayanan", biayaPelayanan);
-        System.out.println("----------------------------------------");
-        System.out.printf("  %-30s Rp%,.0f%n", "Total Biaya", totalBiaya);
-
-        // ---- Diskon & Penawaran Khusus (berdasarkan totalMenu) ----
-        double potongan = 0;
-        String infoPenawaran = "";
-
-        if (totalMenu > 100000) {
-            // Diskon 10% dari total biaya keseluruhan
-            potongan = totalBiaya * 0.10;
-            infoPenawaran = "Diskon 10% (Total menu > Rp100.000)";
-
-        } else if (totalMenu > 50000) {
-            // Beli 1 gratis 1 untuk salah satu minuman yang dipesan
-            for (int i = 0; i < jumlahPesanan; i++) {
-                if (pesananMenu[i].kategori.equalsIgnoreCase("Minuman")) {
-                    potongan = pesananMenu[i].harga; // gratis 1 item
-                    infoPenawaran = "Beli 1 Gratis 1: " + pesananMenu[i].nama;
-                    break;
-                }
-            }
-            if (infoPenawaran.isEmpty()) {
-                infoPenawaran = "Syarat promo terpenuhi, namun tidak ada minuman dalam pesanan.";
-            }
-        }
-
-        // Tampilkan penawaran jika ada
-        if (!infoPenawaran.isEmpty()) {
-            System.out.println("\n  --- PENAWARAN KHUSUS ---");
-            System.out.println("  " + infoPenawaran);
-            if (potongan > 0) {
-                System.out.printf("  %-30s -Rp%,.0f%n", "Potongan Harga", potongan);
-            }
-        }
-
-        double totalBayar = totalBiaya - potongan;
-        System.out.println("========================================");
-        System.out.printf("  %-30s Rp%,.0f%n", "TOTAL PEMBAYARAN", totalBayar);
-        System.out.println("========================================\n");
-    }
-
-    static void inputPesanan() {
-        System.out.println("\nMasukkan pesanan Anda.");
-        System.out.println("Format  : Nama Menu = Jumlah  (contoh: Nasi Goreng = 2)");
-        System.out.println("Ketik   : selesai  — untuk mengakhiri pemesanan\n");
-
-        while (true) {
-            System.out.print("Pesanan: ");
+        boolean memesan = true;
+        while (memesan) {
+            System.out.print("Input Pesanan: ");
             String input = scanner.nextLine().trim();
 
-            // Kondisi selesai
+            if (input.equalsIgnoreCase("batal")) {
+                System.out.println("[i] Sesi pemesanan dibatalkan.");
+                return;
+            }
+
             if (input.equalsIgnoreCase("selesai")) {
-                if (jumlahPesanan == 0) {
+                if (pesananAktif.getJumlahPesanan() == 0) {
                     System.out.println("[!] Anda belum memesan apapun. Masukkan minimal 1 pesanan.");
                     continue;
                 }
+                memesan = false;
                 break;
             }
 
-            // Validasi format
+            // Validasi keberadaan tanda '='
             if (!input.contains("=")) {
-                System.out.println("[!] Format salah. Gunakan: Nama Menu = Jumlah");
+                System.out.println("[!] Format salah. Gunakan: Nomor/Nama Menu = Jumlah (Contoh: 1 = 2)");
                 continue;
             }
 
             String[] bagian = input.split("=", 2);
-            String namaPesan = bagian[0].trim();
+            String targetMenu = bagian[0].trim();
             String jumlahStr = bagian[1].trim();
 
-            // Validasi nama menu
-            Menu menuDipilih = cariMenu(namaPesan);
-            if (menuDipilih == null) {
-                System.out.println("[!] Menu \"" + namaPesan + "\" tidak ditemukan. Periksa kembali nama menu.");
-                continue;
-            }
-
-            // Validasi jumlah
             int jumlah;
             try {
                 jumlah = Integer.parseInt(jumlahStr);
                 if (jumlah <= 0) {
-                    System.out.println("[!] Jumlah harus lebih dari 0.");
+                    System.out.println("[!] Jumlah pesanan harus lebih dari 0.");
                     continue;
                 }
             } catch (NumberFormatException e) {
-                System.out.println("[!] Jumlah tidak valid. Masukkan angka.");
+                System.out.println("[!] Jumlah tidak valid. Harap masukkan angka bulat.");
                 continue;
             }
 
-            // Cek apakah menu sudah pernah dipesan → tambah jumlahnya
-            boolean sudahAda = false;
-            for (int i = 0; i < jumlahPesanan; i++) {
-                if (pesananMenu[i].nama.equalsIgnoreCase(menuDipilih.nama)) {
-                    pesananJumlah[i] += jumlah;
-                    System.out.println("[✓] " + menuDipilih.nama + " ditambahkan. Total: " + pesananJumlah[i]);
-                    sudahAda = true;
-                    break;
-                }
-            }
-
-            if (!sudahAda) {
-                pesananMenu[jumlahPesanan] = menuDipilih;
-                pesananJumlah[jumlahPesanan] = jumlah;
-                jumlahPesanan++;
-                System.out.println("[✓] " + menuDipilih.nama + " x" + jumlah + " ditambahkan.");
-            }
-        }
-    }
-
-    static void tambahMenu() {
-        System.out.println("\n--- Tambah Menu Baru ---");
-        System.out.println("(Ketik 'selesai' pada nama menu untuk berhenti)");
-
-        while (true) {
-            System.out.print("Nama menu baru: ");
-            String nama = scanner.nextLine().trim();
-            if (nama.equalsIgnoreCase("selesai"))
-                break;
-            if (nama.isEmpty()) {
-                System.out.println("[!] Nama tidak boleh kosong.");
-                continue;
-            }
-
-            // Validasi kategori
-            String kategori = "";
-            while (true) {
-                System.out.print("Kategori (Makanan/Minuman): ");
-                kategori = scanner.nextLine().trim();
-                if (kategori.equalsIgnoreCase("Makanan") || kategori.equalsIgnoreCase("Minuman")) {
-                    break;
-                }
-                System.out.println("[!] Kategori harus 'Makanan' atau 'Minuman'.");
-            }
-
-            // Validasi harga
-            double harga = 0;
-            while (true) {
-                System.out.print("Harga: Rp");
-                String hargaStr = scanner.nextLine().trim();
+            // Pencarian Menu (Bisa menggunakan Nomor Indeks atau Nama Menu)
+            try {
+                MenuItem item = null;
                 try {
-                    harga = Double.parseDouble(hargaStr);
-                    if (harga <= 0) {
-                        System.out.println("[!] Harga harus lebih dari 0.");
-                        continue;
+                    // Coba deteksi jika pengguna menginputkan nomor menu
+                    int nomorMenu = Integer.parseInt(targetMenu);
+                    ArrayList<MenuItem> daftarMenu = pengelolaMenu.getDaftarMenu();
+                    if (nomorMenu >= 1 && nomorMenu <= daftarMenu.size()) {
+                        item = daftarMenu.get(nomorMenu - 1);
+                    } else {
+                        throw new MenuNotFoundException("[!] Nomor menu \"" + nomorMenu + "\" tidak terdaftar.");
                     }
-                    break;
                 } catch (NumberFormatException e) {
-                    System.out.println("[!] Masukkan angka yang valid.");
+                    // Jika bukan angka, cari berdasarkan nama menu seperti biasa
+                    item = pengelolaMenu.cariMenuItem(targetMenu);
                 }
-            }
-
-            // Tambah ke array (expand jika perlu)
-            if (jumlahMenu >= daftarMenu.length) {
-                Menu[] baru = new Menu[daftarMenu.length + 10];
-                for (int i = 0; i < jumlahMenu; i++)
-                    baru[i] = daftarMenu[i];
-                daftarMenu = baru;
-            }
-            daftarMenu[jumlahMenu] = new Menu(nama, harga, kapitalisasi(kategori));
-            jumlahMenu++;
-            System.out.println("[✓] Menu \"" + nama + "\" berhasil ditambahkan.");
-        }
-    }
-
-    static void ubahHarga() {
-        System.out.println("\n--- Ubah Harga Menu ---");
-        tampilkanMenuBernomor();
-
-        System.out.print("Masukkan nomor menu yang ingin diubah: ");
-        int nomor = inputNomorMenu();
-        if (nomor == -1)
-            return;
-
-        Menu m = daftarMenu[nomor];
-        System.out.printf("Menu    : %s%n", m.nama);
-        System.out.printf("Harga saat ini : Rp%,.0f%n", m.harga);
-
-        double hargaBaru = 0;
-        while (true) {
-            System.out.print("Harga baru: Rp");
-            try {
-                hargaBaru = Double.parseDouble(scanner.nextLine().trim());
-                if (hargaBaru <= 0) {
-                    System.out.println("[!] Harga harus lebih dari 0.");
+                
+                // Cegah memesan item yang bertipe Diskon secara langsung
+                if (item instanceof Diskon) {
+                    System.out.println("[!] Item \"" + item.getNama() + "\" adalah promo diskon dan tidak bisa dipesan langsung!");
                     continue;
                 }
-                break;
-            } catch (NumberFormatException e) {
-                System.out.println("[!] Masukkan angka yang valid.");
+
+                // Tambahkan ke pesanan
+                pesananAktif.tambahPesanan(item, jumlah);
+                System.out.printf("[✓] Berhasil menambahkan %s x%d%n", item.getNama(), jumlah);
+
+            } catch (MenuNotFoundException e) {
+                // Menangkap custom exception dan menampilkan pesan ramah
+                System.out.println(e.getMessage());
+                System.out.println("[i] Silakan periksa kembali daftar menu di atas.");
             }
         }
 
-        System.out.printf("Konfirmasi ubah harga \"%s\" dari Rp%,.0f → Rp%,.0f? (Ya/Tidak): ",
-                m.nama, m.harga, hargaBaru);
-        String konfirmasi = scanner.nextLine().trim();
-
-        if (konfirmasi.equalsIgnoreCase("Ya")) {
-            m.harga = hargaBaru;
-            System.out.println("[✓] Harga \"" + m.nama + "\" berhasil diubah.");
-        } else {
-            System.out.println("[i] Perubahan dibatalkan.");
-        }
+        // Proses Pembayaran dan Penawaran Diskon Dinamis
+        prosesPembayaran();
     }
 
-    static void hapusMenu() {
-        System.out.println("\n--- Hapus Menu ---");
-        tampilkanMenuBernomor();
+    private static void prosesPembayaran() {
+        double totalMenu = pesananAktif.hitungTotalMenu();
+        double pajak = totalMenu * 0.10;
+        double pelayanan = 20000;
+        double totalBiaya = totalMenu + pajak + pelayanan;
 
-        System.out.print("Masukkan nomor menu yang ingin dihapus: ");
-        int nomor = inputNomorMenu();
-        if (nomor == -1)
-            return;
+        // Cari diskon dinamis terbaik yang memenuhi syarat dari daftar menu
+        Diskon diskonTerpilih = null;
+        double potonganTerbesar = 0;
 
-        System.out.printf("Konfirmasi hapus menu \"%s\"? (Ya/Tidak): ", daftarMenu[nomor].nama);
-        String konfirmasi = scanner.nextLine().trim();
-
-        if (konfirmasi.equalsIgnoreCase("Ya")) {
-            String namaHapus = daftarMenu[nomor].nama;
-            // Geser array ke kiri
-            for (int i = nomor; i < jumlahMenu - 1; i++) {
-                daftarMenu[i] = daftarMenu[i + 1];
-            }
-            daftarMenu[jumlahMenu - 1] = null;
-            jumlahMenu--;
-            System.out.println("[✓] Menu \"" + namaHapus + "\" berhasil dihapus.");
-        } else {
-            System.out.println("[i] Penghapusan dibatalkan.");
-        }
-    }
-
-    static void tampilkanMenuBernomor() {
-        System.out.println("\n  No  Nama Menu              Kategori    Harga");
-        System.out.println("  --  ---------------------  ----------  ----------");
-        for (int i = 0; i < jumlahMenu; i++) {
-            System.out.printf("  %-3d %-22s %-10s Rp%,.0f%n",
-                    (i + 1), daftarMenu[i].nama, daftarMenu[i].kategori, daftarMenu[i].harga);
-        }
-    }
-
-    static int inputNomorMenu() {
-        while (true) {
-            String input = scanner.nextLine().trim();
-            if (input.equalsIgnoreCase("batal"))
-                return -1;
-            try {
-                int nomor = Integer.parseInt(input);
-                if (nomor >= 1 && nomor <= jumlahMenu) {
-                    return nomor - 1; // konversi ke index
+        for (MenuItem item : pengelolaMenu.getDaftarMenu()) {
+            if (item instanceof Diskon d) {
+                // Atribut 'harga' diwariskan dari MenuItem dan diisi sebagai syarat minimum belanja
+                if (totalMenu >= d.getHarga()) {
+                    double potensiPotongan = totalBiaya * (d.getDiskon() / 100.0);
+                    if (potensiPotongan > potonganTerbesar) {
+                        potonganTerbesar = potensiPotongan;
+                        diskonTerpilih = d;
+                    }
                 }
-                System.out.printf("[!] Masukkan angka antara 1 dan %d (atau 'batal'): ", jumlahMenu);
-            } catch (NumberFormatException e) {
-                System.out.printf("[!] Input tidak valid. Masukkan angka 1–%d (atau 'batal'): ", jumlahMenu);
             }
         }
+
+        double totalAkhir = totalBiaya - potonganTerbesar;
+
+        // Simpan struk ke file teks
+        pesananAktif.saveStrukToFile(FILE_STRUK, totalMenu, pajak, pelayanan, potonganTerbesar, totalAkhir, diskonTerpilih);
+
+        // Memuat kembali struk dari file untuk ditampilkan ke pelanggan
+        // Memenuhi syarat: "menyimpan struk pesananan pelanggan dan memuat dari file teks"
+        Pesanan.loadStrukFromFile(FILE_STRUK);
     }
 
-    static String kapitalisasi(String s) {
-        if (s == null || s.isEmpty())
-            return s;
-        return s.substring(0, 1).toUpperCase() + s.substring(1).toLowerCase();
-    }
+    // =========================================================================
+    // MODUL MANAJEMEN MENU (ADMIN)
+    // =========================================================================
 
-    static void menuManajemen() {
+    private static void menuManajemen() {
         boolean kembali = false;
         while (!kembali) {
-            System.out.println("\n===== MANAJEMEN MENU =====");
-            System.out.println("1. Lihat Daftar Menu");
+            System.out.println("\n===== PANEL MANAJEMEN MENU =====");
+            System.out.println("1. Tampilkan Daftar Menu");
             System.out.println("2. Tambah Menu Baru");
-            System.out.println("3. Ubah Harga Menu");
-            System.out.println("4. Hapus Menu");
-            System.out.println("5. Kembali ke Menu Utama");
-            System.out.print("Pilih: ");
+            System.out.println("3. Hapus Menu");
+            System.out.println("4. Kembali ke Menu Utama");
+            System.out.print("Pilih (1-4): ");
 
             String pilihan = scanner.nextLine().trim();
 
             switch (pilihan) {
-                case "1" -> tampilkanMenu();
-                case "2" -> tambahMenu();
-                case "3" -> ubahHarga();
-                case "4" -> hapusMenu();
-                case "5" -> kembali = true;
-                default -> System.out.println("[!] Pilihan tidak valid. Masukkan 1–5.");
+                case "1" -> pengelolaMenu.tampilkanDaftarMenu();
+                case "2" -> tambahMenuBaru();
+                case "3" -> hapusMenuDariDaftar();
+                case "4" -> kembali = true;
+                default -> System.out.println("[!] Pilihan tidak valid. Harap pilih angka 1 sampai 4.");
             }
         }
     }
 
+    private static void tambahMenuBaru() {
+        System.out.println("\n--- Tambah Item Menu Baru ---");
+        System.out.println("Pilih jenis item:");
+        System.out.println("1. Makanan");
+        System.out.println("2. Minuman");
+        System.out.println("3. Diskon/Promo");
+        System.out.print("Pilihan (1-3): ");
+        String jenis = scanner.nextLine().trim();
+
+        if (!jenis.equals("1") && !jenis.equals("2") && !jenis.equals("3")) {
+            System.out.println("[!] Jenis menu tidak valid.");
+            return;
+        }
+
+        System.out.print("Masukkan Nama Menu: ");
+        String nama = scanner.nextLine().trim();
+        if (nama.isEmpty()) {
+            System.out.println("[!] Nama menu tidak boleh kosong.");
+            return;
+        }
+
+        // Cek apakah menu sudah terdaftar untuk menghindari duplikasi
+        for (MenuItem item : pengelolaMenu.getDaftarMenu()) {
+            if (item.getNama().equalsIgnoreCase(nama)) {
+                System.out.println("[!] Gagal. Menu dengan nama \"" + nama + "\" sudah terdaftar.");
+                return;
+            }
+        }
+
+        double nilaiUtama = 0; // representasi harga atau minimum belanja
+        while (true) {
+            if (jenis.equals("3")) {
+                System.out.print("Masukkan Syarat Minimum Belanja (Rp): ");
+            } else {
+                System.out.print("Masukkan Harga (Rp): ");
+            }
+            
+            try {
+                nilaiUtama = Double.parseDouble(scanner.nextLine().trim());
+                if (nilaiUtama < 0) {
+                    System.out.println("[!] Nilai tidak boleh kurang dari 0.");
+                    continue;
+                }
+                break;
+            } catch (NumberFormatException e) {
+                System.out.println("[!] Input salah. Masukkan angka yang valid.");
+            }
+        }
+
+        if (jenis.equals("1")) {
+            System.out.print("Masukkan Jenis Makanan (contoh: Makanan Utama, Camilan): ");
+            String jenisMakan = scanner.nextLine().trim();
+            if (jenisMakan.isEmpty()) jenisMakan = "Makanan";
+            
+            Makanan baru = new Makanan(nama, nilaiUtama, jenisMakan);
+            pengelolaMenu.tambahItem(baru);
+            System.out.println("[✓] Makanan \"" + nama + "\" berhasil ditambahkan.");
+
+        } else if (jenis.equals("2")) {
+            System.out.print("Masukkan Jenis Minuman (contoh: Dingin, Panas, Jus): ");
+            String jenisMinum = scanner.nextLine().trim();
+            if (jenisMinum.isEmpty()) jenisMinum = "Minuman";
+            
+            Minuman baru = new Minuman(nama, nilaiUtama, jenisMinum);
+            pengelolaMenu.tambahItem(baru);
+            System.out.println("[✓] Minuman \"" + nama + "\" berhasil ditambahkan.");
+
+        } else {
+            double persenDiskon = 0;
+            while (true) {
+                System.out.print("Masukkan Persentase Diskon (0 - 100%): ");
+                try {
+                    persenDiskon = Double.parseDouble(scanner.nextLine().trim());
+                    if (persenDiskon < 0 || persenDiskon > 100) {
+                        System.out.println("[!] Persentase diskon harus bernilai antara 0 sampai 100.");
+                        continue;
+                    }
+                    break;
+                } catch (NumberFormatException e) {
+                    System.out.println("[!] Input salah. Masukkan angka yang valid.");
+                }
+            }
+
+            Diskon baru = new Diskon(nama, nilaiUtama, persenDiskon);
+            pengelolaMenu.tambahItem(baru);
+            System.out.println("[✓] Diskon \"" + nama + "\" berhasil ditambahkan.");
+        }
+
+        // Simpan setiap kali ada perubahan menu
+        pengelolaMenu.saveToFile(FILE_MENU);
+    }
+
+    private static void hapusMenuDariDaftar() {
+        System.out.println("\n--- Hapus Item Menu ---");
+        ArrayList<MenuItem> list = pengelolaMenu.getDaftarMenu();
+        if (list.isEmpty()) {
+            System.out.println("[!] Daftar menu kosong.");
+            return;
+        }
+
+        System.out.println("Daftar Menu Saat Ini:");
+        for (int i = 0; i < list.size(); i++) {
+            MenuItem item = list.get(i);
+            if (item instanceof Makanan m) {
+                System.out.printf("  %d. %s [Makanan - Rp%,.0f]%n", (i + 1), m.getNama(), m.getHarga());
+            } else if (item instanceof Minuman min) {
+                System.out.printf("  %d. %s [Minuman - Rp%,.0f]%n", (i + 1), min.getNama(), min.getHarga());
+            } else if (item instanceof Diskon d) {
+                System.out.printf("  %d. %s [Diskon - %s, Min Belanja Rp%,.0f, Diskon %.0f%%]%n", 
+                    (i + 1), d.getNama(), d.getKategori(), d.getHarga(), d.getDiskon());
+            }
+        }
+
+        int indexPilih = -1;
+        while (true) {
+            System.out.print("Pilih nomor menu yang ingin dihapus (atau 0 untuk batal): ");
+            try {
+                indexPilih = Integer.parseInt(scanner.nextLine().trim());
+                if (indexPilih == 0) return;
+                if (indexPilih < 1 || indexPilih > list.size()) {
+                    System.out.println("[!] Nomor di luar jangkauan.");
+                    continue;
+                }
+                break;
+            } catch (NumberFormatException e) {
+                System.out.println("[!] Masukkan angka indeks yang valid.");
+            }
+        }
+
+        int indexHapus = indexPilih - 1;
+        String namaDihapus = list.get(indexHapus).getNama();
+        pengelolaMenu.hapusItem(indexHapus);
+        System.out.println("[✓] Menu \"" + namaDihapus + "\" berhasil dihapus.");
+
+        // Simpan setiap kali ada perubahan menu
+        pengelolaMenu.saveToFile(FILE_MENU);
+    }
 }
